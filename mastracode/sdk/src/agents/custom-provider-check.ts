@@ -259,6 +259,26 @@ function decodeHtmlEntities(text: string): string {
 }
 
 /**
+ * Find the closing `>` of an opening HTML tag starting at `from`, ignoring any
+ * `>` that appears inside a single- or double-quoted attribute value. Returns
+ * `-1` if the tag or a quoted attribute never closes.
+ */
+function findTagEnd(source: string, from: number): number {
+  let quote = '';
+  for (let i = from; i < source.length; i++) {
+    const ch = source[i]!;
+    if (quote) {
+      if (ch === quote) quote = '';
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === '>') {
+      return i;
+    }
+  }
+  return -1;
+}
+
+/**
  * The `<title>` of an HTML page, then its text with tags removed. With
  * `summaryOnly`, the title alone.
  *
@@ -273,7 +293,7 @@ function htmlDetail(html: string, summaryOnly: boolean, secrets: SentSecrets): s
   const lower = html.replace(/[A-Z]/g, letter => letter.toLowerCase());
   let title = '';
   const titleStart = lower.indexOf('<title');
-  const titleOpenEnd = titleStart < 0 ? -1 : lower.indexOf('>', titleStart);
+  const titleOpenEnd = titleStart < 0 ? -1 : findTagEnd(lower, titleStart);
   const titleClose = titleOpenEnd < 0 ? -1 : lower.indexOf('</title', titleOpenEnd);
   if (titleClose >= 0) title = readable(html.slice(titleOpenEnd + 1, titleClose));
   if (summaryOnly) return title || undefined;

@@ -144,6 +144,34 @@ describe('listing the models of a custom endpoint', () => {
       { kind: 'http', status: 403, detail: '403 Forbidden: Access denied' },
     ],
     [
+      'an HTML error page with ">" in a double-quoted title attribute',
+      async () =>
+        (
+          await startEndpoint(
+            text(
+              503,
+              '<!doctype html><html><head><title data-note="x > y">Unavailable</title></head><body>Retry later</body></html>',
+              'text/html',
+            ),
+          )
+        ).url,
+      { kind: 'http', status: 503, detail: 'Unavailable: Retry later' },
+    ],
+    [
+      'an HTML error page with ">" in a single-quoted title attribute',
+      async () =>
+        (
+          await startEndpoint(
+            text(
+              503,
+              "<!doctype html><html><head><title data-note='x > y'>Unavailable</title></head><body>Retry later</body></html>",
+              'text/html',
+            ),
+          )
+        ).url,
+      { kind: 'http', status: 503, detail: 'Unavailable: Retry later' },
+    ],
+    [
       'a refused connection',
       async () => {
         const closed = await startEndpoint(() => {});
